@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COINFLIP - Предсказание монетки</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #0a0a16;
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            font-family: 'Roboto', sans-serif;
+        }
+        
+        /* Анимированный фон */
+        .background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+        
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 215, 0, 0.1);
+            animation: float 15s infinite linear;
+        }
+        
+        @keyframes float {
+            0% {
+                transform: translateY(0) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.5;
+            }
+            90% {
+                opacity: 0.5;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(100px);
+                opacity: 0;
+            }
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        /* Главное меню */
+        .main-menu {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 1s ease;
+        }
+        
+        .game-title {
+            font-size: 3.2rem;
+            color: #ffd700;
+            margin-bottom: 40px;
+            letter-spacing: 3px;
+            font-weight: 900;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        .window {
+            background: rgba(20, 20, 40, 0.9);
+            border-radius: 20px;
+            padding: 25px;
+            width: 100%;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+        
+        .start-btn {
+            background: linear-gradient(135deg, #ffd700 0%, #ffaa00 100%);
+            color: #1a1a2e;
+            border: none;
+            border-radius: 50px;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(255, 215, 0, 0.6);
+        }
+        
+        /* Игровой экран */
+        .game-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 1s ease;
+        }
+        
+        .back-btn {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+        
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+        
+        .back-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: white;
+        }
+        
+        .screen-title {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            min-height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+        }
+        
+        .signal-btn {
+            background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 180, 219, 0.4);
+            font-family: 'Montserrat', sans-serif;
+            width: 100%;
+        }
+        
+        .signal-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 180, 219, 0.6);
+        }
+        
+        .coin-container {
+            margin: 5px 0;
+            perspective: 1000px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 160px;
+        }
+        
+        .coin {
+            width: 150px;
+            height: 150px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 1.5s ease-in-out;
+        }
+        
+        .coin-front, .coin-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            backface-visibility: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        .coin-front {
+            background: linear-gradient(135deg, #ffd700 0%, #ffaa00 100%);
+            color: #1a1a2e;
+            transform: rotateY(0deg);
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.7);
+            animation: goldGlow 2s infinite alternate;
+        }
+        
+        .coin-back {
+            background: linear-gradient(135deg, #c0c0c0 0%, #808080 100%);
+            color: #1a1a2e;
+            transform: rotateY(180deg);
+            box-shadow: 0 0 25px rgba(192, 192, 192, 0.7);
+            animation: silverGlow 2s infinite alternate;
+        }
+        
+        .coin.flipping {
+            animation: flip 1.5s ease-in-out;
+        }
+        
+        .prediction {
+            font-size: 1.3rem;
+            margin: 20px 0 5px 0;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #4cd964;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+            text-shadow: 0 0 10px rgba(76, 217, 100, 0.5);
+            padding: 8px 16px;
+            border-radius: 10px;
+            background: rgba(76, 217, 100, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .prediction::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(76, 217, 100, 0.2) 0%, transparent 100%);
+            z-index: -1;
+        }
+        
+        .prediction.show {
+            opacity: 1;
+        }
+        
+        .coefficient {
+            font-size: 1.3rem;
+            margin: 5px 0;
+            color: #ffd700;
+            font-weight: 500;
+        }
+        
+        .progress {
+            display: flex;
+            justify-content: center;
+            margin: 10px 0;
+        }
+        
+        .progress-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            margin: 0 5px;
+            transition: all 0.3s ease;
+        }
+        
+        .progress-dot.active {
+            background: #ffd700;
+            box-shadow: 0 0 10px #ffd700;
+            transform: scale(1.2);
+        }
+        
+        .error-message {
+            color: #ff6b6b;
+            font-size: 1.2rem;
+            margin: 10px 0;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+        }
+        
+        .success-btn {
+            background: linear-gradient(135deg, #4cd964 0%, #2ecc71 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 0;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(76, 217, 100, 0.4);
+            display: none;
+            font-family: 'Montserrat', sans-serif;
+            width: 100%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+        }
+        
+        .success-btn.show {
+            display: block;
+            animation: fadeInUp 0.5s ease forwards;
+        }
+        
+        .success-btn:hover {
+            transform: translate(-50%, -50%) translateY(-3px);
+            box-shadow: 0 8px 20px rgba(76, 217, 100, 0.6);
+        }
+        
+        .fade-out {
+            animation: fadeOut 1s ease forwards;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        /* Анимации */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        
+        @keyframes fadeInUp {
+            from { 
+                opacity: 0;
+                transform: translate(-50%, -40%);
+            }
+            to { 
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+        
+        @keyframes flip {
+            0% { transform: rotateY(0); }
+            50% { transform: rotateY(1800deg); }
+            100% { transform: rotateY(3600deg); }
+        }
+        
+        @keyframes goldGlow {
+            from { box-shadow: 0 0 20px rgba(255, 215, 0, 0.7); }
+            to { box-shadow: 0 0 30px rgba(255, 215, 0, 0.9), 0 0 40px rgba(255, 215, 0, 0.5); }
+        }
+        
+        @keyframes silverGlow {
+            from { box-shadow: 0 0 20px rgba(192, 192, 192, 0.7); }
+            to { box-shadow: 0 0 30px rgba(192, 192, 192, 0.9), 0 0 40px rgba(192, 192, 192, 0.5); }
+        }
+    </style>
+</head>
+<body>
+    <div class="background" id="background"></div>
+    
+    <div class="container">
+        <!-- Главное меню -->
+        <div class="main-menu" id="mainMenu">
+            <h1 class="game-title">COINFLIP</h1>
+            <div class="window">
+                <p>Проверьте удачу с нашим предсказателем монетки!</p>
+                <button class="start-btn" id="startBtn">Начать игру</button>
+            </div>
+        </div>
+        
+        <!-- Игровой экран -->
+        <div class="game-screen" id="gameScreen">
+            <div class="window" id="gameWindow">
+                <button class="back-btn" id="backBtn">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                    </svg>
+                </button>
+                
+                <h2 class="screen-title" id="screenTitle">Получите сигнал</h2>
+                
+                <div class="coin-container">
+                    <div class="coin" id="coin">
+                        <div class="coin-front">Орёл</div>
+                        <div class="coin-back">Решка</div>
+                    </div>
+                </div>
+                
+                <div class="prediction" id="prediction"></div>
+                <div class="error-message" id="errorMessage"></div>
+                <div class="coefficient" id="coefficient"></div>
+                
+                <div class="progress" id="progress">
+                    <!-- Прогресс будет добавлен через JS -->
+                </div>
+                
+                <button class="signal-btn" id="signalBtn">Получить сигнал</button>
+                <button class="success-btn" id="successBtn">Вернуться в главное меню</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Элементы DOM
+        const mainMenu = document.getElementById('mainMenu');
+        const gameScreen = document.getElementById('gameScreen');
+        const gameWindow = document.getElementById('gameWindow');
+        const startBtn = document.getElementById('startBtn');
+        const backBtn = document.getElementById('backBtn');
+        const signalBtn = document.getElementById('signalBtn');
+        const successBtn = document.getElementById('successBtn');
+        const coin = document.getElementById('coin');
+        const prediction = document.getElementById('prediction');
+        const errorMessage = document.getElementById('errorMessage');
+        const coefficient = document.getElementById('coefficient');
+        const progress = document.getElementById('progress');
+        const screenTitle = document.getElementById('screenTitle');
+        const background = document.getElementById('background');
+        
+        // Переменные игры
+        let currentRound = 0;
+        const maxRounds = 7;
+        const coefficients = [1.96, 3.92, 7.84, 15.68, 31.36, 62.72, 125.44];
+        let gameActive = false;
+        
+        // Создание анимированного фона
+        function createBackground() {
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('particle');
+                
+                const size = Math.random() * 30 + 10;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.top = `${Math.random() * 100}%`;
+                
+                particle.style.animationDelay = `${Math.random() * 15}s`;
+                
+                background.appendChild(particle);
+            }
+        }
+        
+        // Инициализация прогресса
+        function initProgress() {
+            progress.innerHTML = '';
+            for (let i = 0; i < maxRounds; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'progress-dot';
+                if (i < currentRound) {
+                    dot.classList.add('active');
+                }
+                progress.appendChild(dot);
+            }
+        }
+        
+        // Завершение игры с анимацией
+        function finishGame() {
+            gameActive = false;
+            
+            // Скрыть все элементы кроме кнопки возврата
+            const elementsToHide = [screenTitle, coin, prediction, coefficient, progress, signalBtn];
+            elementsToHide.forEach(el => {
+                if (el) {
+                    el.classList.add('fade-out');
+                    setTimeout(() => {
+                        el.classList.add('hidden');
+                    }, 1000);
+                }
+            });
+            
+            // Показать кнопку возврата в главное меню
+            setTimeout(() => {
+                successBtn.classList.add('show');
+                screenTitle.textContent = 'Игра завершена!';
+                screenTitle.classList.remove('hidden');
+                screenTitle.classList.remove('fade-out');
+            }, 1000);
+        }
+        
+        // Завершение игры при ошибке
+        function finishGameWithError() {
+            gameActive = false;
+            
+            // Скрыть все элементы кроме кнопки возврата и сообщения об ошибке
+            const elementsToHide = [screenTitle, coin, prediction, coefficient, progress, signalBtn];
+            elementsToHide.forEach(el => {
+                if (el) {
+                    el.classList.add('fade-out');
+                    setTimeout(() => {
+                        el.classList.add('hidden');
+                    }, 1000);
+                }
+            });
+            
+            // Показать кнопку возврата в главное меню
+            setTimeout(() => {
+                successBtn.classList.add('show');
+                screenTitle.textContent = 'Ошибка синхронизации';
+                screenTitle.classList.remove('hidden');
+                screenTitle.classList.remove('fade-out');
+            }, 1000);
+        }
+        
+        // Начало игры
+        startBtn.addEventListener('click', () => {
+            mainMenu.style.display = 'none';
+            gameScreen.style.display = 'flex';
+            currentRound = 0;
+            gameActive = true;
+            initProgress();
+            coefficient.textContent = `Коэффициент: x${coefficients[currentRound]}`;
+            prediction.textContent = '';
+            prediction.classList.remove('show');
+            errorMessage.textContent = '';
+            coin.classList.remove('flipping');
+            screenTitle.textContent = 'Получите сигнал';
+            successBtn.classList.remove('show');
+            
+            // Показать все элементы
+            const elementsToShow = [screenTitle, coin, prediction, coefficient, progress, signalBtn];
+            elementsToShow.forEach(el => {
+                if (el) {
+                    el.classList.remove('hidden');
+                    el.classList.remove('fade-out');
+                }
+            });
+        });
+        
+        // Возврат в главное меню
+        backBtn.addEventListener('click', () => {
+            mainMenu.style.display = 'flex';
+            gameScreen.style.display = 'none';
+        });
+        
+        // Возврат в главное меню после успешного завершения
+        successBtn.addEventListener('click', () => {
+            mainMenu.style.display = 'flex';
+            gameScreen.style.display = 'none';
+        });
+        
+        // Получение сигнала
+        signalBtn.addEventListener('click', () => {
+            if (!gameActive) return;
+            
+            // Скрыть предыдущее предсказание с эффектом затухания
+            prediction.classList.remove('show');
+            
+            // Сброс предыдущих сообщений об ошибках
+            errorMessage.textContent = '';
+            
+            // Изменение заголовка на "Синхронизация с аккаунтом"
+            screenTitle.textContent = 'Синхронизация...';
+            
+            // Проверка на ошибку (с 3 по 7 раунд с шансом 15%)
+            if (currentRound >= 2 && currentRound < maxRounds && Math.random() < 0.15) {
+                setTimeout(() => {
+                    errorMessage.textContent = 'Извините, бот не может предугадать исход, забирайте свой выигрыш';
+                    finishGameWithError();
+                }, 1500);
+                return;
+            }
+            
+            // Анимация монетки
+            coin.classList.add('flipping');
+            
+            // Определение результата
+            setTimeout(() => {
+                const isGold = Math.random() < 0.5;
+                
+                // Изменение заголовка на "Сигнал готов"
+                screenTitle.textContent = 'Сигнал готов';
+                
+                if (isGold) {
+                    prediction.textContent = 'Ставь на золотую монетку';
+                    coin.classList.remove('flipping');
+                    coin.style.transform = 'rotateY(0deg)';
+                } else {
+                    prediction.textContent = 'Ставь на серебряную монетку';
+                    coin.classList.remove('flipping');
+                    coin.style.transform = 'rotateY(180deg)';
+                }
+                
+                // Показать предсказание с эффектом осветления
+                setTimeout(() => {
+                    prediction.classList.add('show');
+                }, 300);
+                
+                // Обновление прогресса
+                currentRound++;
+                const dots = progress.querySelectorAll('.progress-dot');
+                if (currentRound <= maxRounds) {
+                    dots[currentRound - 1].classList.add('active');
+                }
+                
+                // Обновление коэффициента
+                if (currentRound < maxRounds) {
+                    coefficient.textContent = `Коэффициент: x${coefficients[currentRound]}`;
+                }
+                
+                // Проверка завершения игры
+                if (currentRound >= maxRounds) {
+                    setTimeout(() => {
+                        finishGame();
+                    }, 3000);
+                }
+            }, 1500);
+        });
+        
+        // Инициализация при загрузке
+        window.addEventListener('load', () => {
+            createBackground();
+            initProgress();
+        });
+    </script>
+</body>
+</html>
